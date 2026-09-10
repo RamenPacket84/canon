@@ -48,8 +48,15 @@ Panel {
   }
 
   function close() {
-    setCenterHoverRevealSuppressed(false)
-    root.persist()
+    // The panel holds keyboard focus behind a full-screen overlay, so the
+    // hide must not sit downstream of cleanup that can throw — that leaves
+    // the overlay mapped with no way to dismiss it.
+    try {
+      root.setCenterHoverRevealSuppressed(false)
+      root.persist()
+    } catch (e) {
+      console.warn("canon: panel teardown failed:", e)
+    }
     root.controller.hide()
   }
 
@@ -64,8 +71,12 @@ Panel {
     return false
   }
 
+  // The plugin-facing bar API exposes centerHoverRevealSuppressed read-only
+  // and takes writes through a setter; older bars only had the property.
   function setCenterHoverRevealSuppressed(value) {
-    if (root.bar && "centerHoverRevealSuppressed" in root.bar)
+    if (root.bar && typeof root.bar.setCenterHoverRevealSuppressed === "function")
+      root.bar.setCenterHoverRevealSuppressed(value)
+    else if (root.bar && "centerHoverRevealSuppressed" in root.bar)
       root.bar.centerHoverRevealSuppressed = value
   }
 
