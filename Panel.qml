@@ -40,9 +40,13 @@ Panel {
   readonly property int chapterTotal: currentBookInfo ? currentBookInfo.chapters : 0
 
   function open() {
+    if (searchField.activeFocus) searchField.focus = false
     root.controller.show()
     Qt.callLater(function() {
-      if (root.opened) setCenterHoverRevealSuppressed(true)
+      if (root.opened) {
+        setCenterHoverRevealSuppressed(true)
+        keyCatcher.forceActiveFocus()
+      }
       root.scrollToVerse()
     })
   }
@@ -53,6 +57,7 @@ Panel {
     root.controller.hide()
     setCenterHoverRevealSuppressed(false)
     root.persist()
+    if (searchField.activeFocus) searchField.focus = false
   }
 
   function toggle() {
@@ -277,6 +282,12 @@ Panel {
           }
           Keys.onReturnPressed: root.submitSearch()
           Keys.onEnterPressed: root.submitSearch()
+          Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_Escape) {
+              event.accepted = true
+              root.close()
+            }
+          }
         }
 
         Text {
